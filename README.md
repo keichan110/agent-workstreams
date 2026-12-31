@@ -58,7 +58,7 @@ for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in '; done
 
 ## 入れたあとに確かめること
 
-- 新しいセッションの許可モードがオートになっている。標準に任せているので、違うときはアプリの設定と Claude Code のバージョンを確かめる。
+- Claude Desktop で新しいセッションを開き、許可モードが Auto になっているかを画面で見る。許可モードは `settings.json` に書かず、標準に任せている。違うときは画面で Auto に切り替える。
 - `~/.workstreams` にファイルを1つ書かせて、確認が出ない。出るときは、`additionalDirectories` の `~` を絶対パスに変えて試します。
 - T3 Code を使う場合は、Settings → Threads → New threads → Permissions を Auto にする。初期設定は Full access で、Claude では確認なしの `bypassPermissions` で動くため。
 - `CLAUDE_CONFIG_DIR` で設定フォルダを変えている場合は、そのフォルダに入れ、ファイル中の `~/.claude` も読み替える。
