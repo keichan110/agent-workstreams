@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "additionalDirectories": ["~/.workstreams"],
+    "allow": [
+      "Read(~/.workstreams/**)",
+      "Edit(~/.workstreams/**)"
+    ],
+    "ask": [
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude/CLAUDE.md)",
+      "Edit(~/.claude/decision-criteria.md)",
+      "Edit(~/.claude/skills/**)"
+    ]
+  }
+}

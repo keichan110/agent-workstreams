@@ -1,0 +1,10 @@
+# パソコンごとの設定と秘密の値
+settings.local.json
+CLAUDE.local.md
+.env
+.env.*
+
+# 判断メモと状況ファイル
+.workstreams/
+
+.DS_Store

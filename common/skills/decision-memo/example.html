@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>001 注文メールの送り方</title>
+<link rel="stylesheet" href="../../../_shared/memo.css">
+
+<body data-status="人間待ち" data-tags="設計, コスト, 他の機能への影響">
+<h1>注文メールは「送信待ちの表にためて、別の処理が送る」でよいですか?(はい/いいえ)</h1>
+<p><b>背景:</b> 注文を確定するとき、確認メールも同時に送っています。メール会社が止まると注文まで失敗するため、送り方を変えます。</p>
+
+<section class="choice">
+<div class="tabs">
+<label data-score="4" data-best><input type="radio" name="option" checked>A: 送信待ちの表にためる</label>
+<label data-score="3"><input type="radio" name="option">B: 外部のキューを使う</label>
+<label data-score="2"><input type="radio" name="option">C: 今の形で、失敗を無視する</label>
+</div>
+<div class="options">
+
+<article id="A">
+<div class="fig">
+<div class="scene">
+<div data-icon="person"><b>お客様</b><small>注文する</small></div>
+<i></i>
+<div data-icon="server" class="new"><b>注文API</b><small>注文は成功</small></div>
+<i>書く</i>
+<div data-icon="db" class="new"><b>送信待ちの表</b><small>メールをためる</small></div>
+<i>取り出す</i>
+<div data-icon="gear" class="new"><b>送信係</b><small>復旧まで送り直す</small></div>
+<i></i>
+<div data-icon="mail" class="off"><b>メール会社</b><small>停止中</small></div>
+</div>
+</div>
+<p>注文を保存するとき、送るメールも同じデータベースの表に書いておきます。別に動く送信係が表を見て送り、失敗したら時間をおいて送り直します。</p>
+<div class="cols">
+<div class="pro"><h3>メリット</h3><ul>
+<li><i>メール会社が止まったとき</i><b>注文は成功し、メールも後から届く</b>。今は注文ごと失敗する。
+</ul></div>
+<div class="con"><h3>デメリット</h3><ul>
+<li><i>届く速さ</i>メールが<b>最大1分ほど遅れる</b>。
+<li><i>運用</i>常に動く<b>送信係が1つ増え</b>、監視がいる。
+</ul></div>
+</div>
+<details><summary>送信係の動き</summary>
+<ul><li>10秒ごとに未送信の行を取り出して送る。<li>5回失敗したら止めて、管理画面に出す。<li>まれに同じメールが2通届く。注文番号を付けて送り、メール会社側で重複を防ぐ。</ul></details>
+</article>
+
+<article id="B">
+<div class="fig">
+<div class="scene">
+<div data-icon="person"><b>お客様</b><small>注文する</small></div>
+<i></i>
+<div data-icon="server" class="new"><b>注文API</b><small>注文は成功</small></div>
+<i>入れる</i>
+<div data-icon="cloud" class="new"><b>外部のキュー</b><small>メールをためる</small></div>
+<i>取り出す</i>
+<div data-icon="gear" class="new"><b>送信処理</b><small>復旧まで送り直す</small></div>
+<i></i>
+<div data-icon="mail" class="off"><b>メール会社</b><small>停止中</small></div>
+</div>
+</div>
+<p>クラウド会社の「順番待ちの列」のサービスに、送るメールを入れます。列から取り出して送る処理は、そのサービスの仕組みで動かします。</p>
+<div class="cols">
+<div class="pro"><h3>メリット</h3><ul>
+<li><i>注文が増えたとき</i>今の<b>100倍でも送信が詰まらない</b>。
+<li><i>他の機能</i>通知なども<b>同じ仕組みを使える</b>。
+</ul></div>
+<div class="con"><h3>デメリット</h3><ul>
+<li><i>費用と準備</i><b>毎月の費用がかかる</b>。全員の開発環境の準備も増える。
+<li><i>メールの抜け</i>列に入れ損ねると、<b>そのメールは届かない</b>。
+</ul></div>
+</div>
+<details><summary>費用と準備</summary>
+<ul><li>費用: 未確認。注文数から見積もる必要がある。<li>全員の開発環境に、キューの代わりになるものを用意する。</ul></details>
+</article>
+
+<article id="C">
+<div class="fig">
+<div class="scene">
+<div data-icon="person"><b>お客様</b><small>注文する</small></div>
+<i></i>
+<div data-icon="server" class="new"><b>注文API</b><small>注文は成功</small></div>
+<i class="off">送れない</i>
+<div data-icon="mail" class="off"><b>メール会社</b><small>停止中</small></div>
+</div>
+</div>
+<p>今と同じく注文の中でメールを送ります。送信に失敗しても、注文は成功させて記録だけ残します。</p>
+<div class="cols">
+<div class="pro"><h3>メリット</h3><ul>
+<li><i>作る手間</i><b>半日ほど</b>で直せ、動かすものも増えない。
+<li><i>メール会社が止まったとき</i><b>注文は成功する</b>。今は注文ごと失敗する。
+</ul></div>
+<div class="con"><h3>デメリット</h3><ul>
+<li><i>メールの抜け</i>失敗したメールは<b>届かないまま</b>になる。
+<li><i>気づき方</i><b>お客様の問い合わせで初めて</b>気づく。
+</ul></div>
+</div>
+</article>
+
+</div>
+</section>
+
+<h2>決めるための補足</h2>
+<ul>
+<li><b>おすすめの理由:</b> 注文もメールも失わず、新しいサービスの契約もいりません。
+<li><b>別の案がよくなる条件:</b> 半年以内に通知を大きく増やす予定があれば B。
+<li><b>回答を待つ間:</b> 送信まわりは止め、メールの文面の実装を続けます。
+</ul>
+
+<section id="review"></section>
+<section id="decision"></section>
+<section id="feedback"></section>
+
+<details>
+<summary>参照</summary>
+<ul>
+<li>今のフェーズ: 設計
+<li>設計書: /path/to/home/.workstreams/order/order-mail/design.md
+<li>受け入れ条件: /path/to/home/.workstreams/order/order-mail/acceptance.md
+<li>関係する ADR: なし
+<li>worktree: /path/to/home/src/app/.claude/worktrees/order-mail
+<li>戻しやすさ: A は表と送信係を消せば戻せる(半日)。B は契約と全員の環境の片付けがいる。C はすぐ戻せる
+</ul>
+</details>
