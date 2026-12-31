@@ -18,7 +18,7 @@
 | `common/skills/decision-review/` | 判断メモをレビューに回し、結果を記録する(マスターが使う) |
 | `common/skills/adr/` | 決定を `docs/adr/` に残す(子が使う) |
 | `claude/CLAUDE.md` | すべてのセッションに効く、やり取りと設定変更のルール。判断の基準も読み込む |
-| `claude/settings.json` | 許可モードと、共有フォルダ `~/.workstreams` の読み書きの許可 |
+| `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の読み書きの許可、設定やスキルを編集する前の確認。ほかは Claude Code の標準のまま使う |
 
 ## 使い方(Claude Code)
 
@@ -58,7 +58,7 @@ for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in '; done
 
 ## 入れたあとに確かめること
 
-- 新しいセッションの許可モードがオートになっている。
+- 新しいセッションの許可モードがオートになっている。標準に任せているので、違うときはアプリの設定と Claude Code のバージョンを確かめる。
 - `~/.workstreams` にファイルを1つ書かせて、確認が出ない。出るときは、`additionalDirectories` の `~` を絶対パスに変えて試します。
 - T3 Code を使う場合は、Settings → Threads → New threads → Permissions を Auto にする。初期設定は Full access で、Claude では確認なしの `bypassPermissions` で動くため。
 - `CLAUDE_CONFIG_DIR` で設定フォルダを変えている場合は、そのフォルダに入れ、ファイル中の `~/.claude` も読み替える。

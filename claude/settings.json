@@ -1,6 +1,6 @@
 {
+  "language": "japanese",
   "permissions": {
-    "defaultMode": "auto",
     "additionalDirectories": ["~/.workstreams"],
     "allow": [
       "Read(~/.workstreams/**)",
