@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>判断待ち</title>
+<!-- 表示専用。update.sh が作る _shared/data.js を5秒ごとに読み直す。 -->
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--sub:#5a6675;--line:#d9dee5;--off:#dfe4ea;--accent:#2457c5;--ok:#1b7a4b;--bad:#b3401f}
+@media(prefers-color-scheme:dark){:root{--bg:#14181d;--card:#1d232a;--ink:#e8ecf1;--sub:#a3afbd;--line:#333c46;--off:#39434e;--accent:#83aaff;--ok:#6fd3a0;--bad:#ff9d7d}}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+small{color:var(--sub);font-size:13px}
+nav{overflow:auto;padding:14px 12px;border-right:1px solid var(--line);background:var(--card)}
+nav h2{display:flex;justify-content:space-between;font-size:14px;margin:20px 2px 6px}
+nav button{display:block;width:100%;padding:8px 11px;margin-bottom:6px;border-left:4px solid var(--c,var(--line))}
+nav button[aria-current=true]{background:color-mix(in srgb,var(--accent) 12%,var(--card));border-color:var(--accent)}
+nav b,nav small{display:block}nav b{line-height:1.45}
+.human{--c:var(--accent)}.stuck{--c:var(--bad)}nav .stuck small{color:var(--bad)}
+.none{margin:0 2px;color:var(--sub);font-size:13px}
+.reply{margin:-2px 2px 10px;font-size:13px;color:var(--sub)}
+main{overflow:auto}main iframe{display:block;width:100%;height:100vh;border:0}
+#all{padding:24px 28px 48px;max-width:1200px;margin:auto}
+#all h1{font-size:25px;margin:0 0 14px}#all h2{font-size:17px;margin:26px 0 8px}
+.counts{display:flex;flex-wrap:wrap;gap:10px}.counts div{flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c,var(--line));border-radius:8px;padding:8px 14px}
+.counts b{display:block;font-size:28px;line-height:1.2}
+.row{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c,var(--line));border-radius:8px;padding:12px 16px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 150px;gap:4px 24px;align-items:center}
+.row.done{opacity:.7}.row>p,.row>.more{grid-column:1/-1;margin:0}.row b,.row small{display:block}
+.state{justify-self:end;text-align:right}.state b{color:var(--c,var(--ink))}
+.steps{display:flex;list-style:none;margin:0;padding:0}
+.steps li{flex:1;text-align:center;font-size:12px;color:var(--sub);position:relative;padding-top:18px}
+.steps li::before{content:"";position:absolute;z-index:1;top:2px;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:var(--off)}
+.steps li+li::after{content:"";position:absolute;top:7px;right:50%;width:100%;height:2px;background:var(--off)}
+.steps .past::before,.steps .past::after,.steps .now::after{background:var(--ok)!important}
+.steps .now{color:var(--ink);font-weight:700}.steps .now::before{background:var(--c,var(--accent));box-shadow:0 0 0 4px color-mix(in srgb,var(--c,var(--accent)) 25%,transparent)}
+.more{display:flex;flex-wrap:wrap;gap:8px}.more button{padding:3px 10px;font-size:13px}
+.more img{display:block;height:110px;max-width:100%;border:1px solid var(--line);border-radius:6px}
+@media(max-width:800px){body{display:block;height:auto}nav{border-right:0}.row{grid-template-columns:minmax(0,1fr)}.state{justify-self:start;text-align:left}}
+</style>
+
+<body>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const PHASES = ['設計', '実装', 'レビュー', '修正', '検証', 'PR']
+const QUIET = 30 * 60 // この秒数を超えて動きがなければ、止まったとみなす
+let data, selected, shown, last
+
+const $ = id => document.getElementById(id)
+function el(tag, props, ...kids) {
+  const e = Object.assign(document.createElement(tag), props)
+  e.append(...kids.filter(k => k != null))
+  return e
+}
+const url = path => path.split('/').map(encodeURIComponent).join('/')
+const now = () => Date.now() / 1000
+function ago(t) {
+  const m = Math.max(0, Math.floor((now() - t) / 60))
+  return m < 1 ? 'たった今' : m < 60 ? m + '分前' : m < 1440 ? Math.floor(m / 60) + '時間前' : Math.floor(m / 1440) + '日前'
+}
+
+// 子が書いた状態と、フックが記録した様子から、止まっている理由を出す。止まっていなければ空
+function stuck(f) {
+  if (f.state === '完了') return ''
+  if (f.signal === '許可待ち') return '許可の確認で止まっています'
+  if (f.signal === 'エラー') return 'エラーで止まりました'
+  if (f.signal === '終了') return 'セッションが終わっています'
+  if (f.state === '停止') return '子が停止を報告しました'
+  if (f.state === '判断待ち') return f.open.length ? '' : '決定済みですが、再開していません'
+  if (f.signal === '応答終了') return '報告なしで手が止まっています'
+  return now() - Math.max(f.time, f.signalTime) > QUIET ? '30分以上、動きがありません' : ''
+}
+
+function read(d) {
+  const features = d.features.map(f => {
+    const [task, name] = f.dir.split('/')
+    const g = { ...f, task, name, label: f.title || name }
+    g.memos = f.memos.map(m => ({ ...m, f: g, path: f.dir + '/decisions/' + m.file, no: m.file.split('-')[0] }))
+    g.open = g.memos.filter(m => m.status !== '決定')
+    g.stuck = stuck(g)
+    return g
+  })
+  const memos = features.flatMap(f => f.open).sort((a, b) => a.time - b.time)
+  return {
+    time: d.time, features,
+    human: memos.filter(m => m.status === '人間待ち'),
+    review: memos.filter(m => m.status !== '人間待ち'),
+    stopped: features.filter(f => f.stuck),
+  }
+}
+
+function pick(path) { selected = path; render() }
+
+function memoButton(m, cls) {
+  return el('button', { className: cls, ariaCurrent: String(selected === m.path), onclick: () => pick(m.path) },
+    el('small', {}, `${m.f.label} ${m.no} · ${ago(m.time)}`), el('b', {}, m.title || m.file),
+    el('small', {}, cls ? m.tags : m.status))
+}
+
+function section(title, items, empty) {
+  return [el('h2', {}, title, el('span', {}, String(items.length))), ...(items.length ? items.flat() : [el('p', { className: 'none' }, empty)])]
+}
+
+function renderNav() {
+  $('nav').replaceChildren(
+    el('button', { ariaCurrent: String(!selected), onclick: () => pick('') }, el('b', {}, '全体の状況'), el('small', {}, '更新 ' + ago(data.time))),
+    ...section('あなたの判断待ち', data.human.map(m => [memoButton(m, 'human'),
+      ...(selected === m.path ? [el('p', { className: 'reply' }, `回答はマスターへ。例:「${m.f.label}の ${m.no} は、はい」`)] : [])]), 'ありません'),
+    ...section('止まっている子', data.stopped.map(f => el('button', { className: 'stuck', onclick: () => { pick(''); $(f.dir).scrollIntoView({ block: 'center' }) } }, el('b', {}, f.label), el('small', {}, f.stuck))), 'ありません'),
+    ...section('レビュー待ち、修正中', data.review.map(m => memoButton(m, '')), 'ありません'))
+}
+
+function row(f) {
+  const human = f.open.some(m => m.status === '人間待ち')
+  const at = PHASES.indexOf(f.phase), done = f.state === '完了'
+  return el('div', { id: f.dir, className: 'row ' + (f.stuck ? 'stuck' : human ? 'human' : done && f.phase === 'PR' ? 'done' : '') },
+    el('div', {}, el('b', {}, f.label), el('small', {}, f.name)),
+    el('ol', { className: 'steps' }, ...PHASES.map((p, i) => el('li', { className: i < at || (done && i === at) ? 'past' : i === at ? 'now' : '' }, p))),
+    el('div', { className: 'state' }, el('b', {}, f.stuck ? '止まっています' : done ? f.phase + 'まで完了' : f.state || '状況なし'), el('small', {}, ago(Math.max(f.time, f.signalTime)))),
+    f.stuck ? el('p', { style: 'color:var(--bad)' }, f.stuck) : null,
+    f.body ? el('p', {}, f.body) : null,
+    f.memos.length || f.shots.length ? el('div', { className: 'more' },
+      ...f.memos.map(m => el('button', { title: m.title, onclick: () => pick(m.path) }, `${m.no} ${m.status}`)),
+      ...f.shots.map(s => { const src = url(f.dir + '/screenshots/' + s); return el('a', { href: src, target: '_blank', title: s }, el('img', { src, alt: s, loading: 'lazy' })) })) : null)
+}
+
+function renderAll() {
+  const count = (label, n, cls) => el('div', { className: n ? cls : '' }, el('small', {}, label), el('b', {}, String(n)))
+  const rank = f => f.state === '完了' && f.phase === 'PR' ? 3 : f.stuck ? 0 : f.open.some(m => m.status === '人間待ち') ? 1 : 2
+  const tasks = [...new Set(data.features.map(f => f.task))]
+  $('main').replaceChildren(el('div', { id: 'all' }, el('h1', {}, '全体の状況'),
+    el('div', { className: 'counts' }, count('あなたの判断待ち', data.human.length, 'human'), count('止まっている子', data.stopped.length, 'stuck'),
+      count('レビュー待ち、修正中', data.review.length, ''), count('作業中の子', data.features.filter(f => f.state === '作業中' && !f.stuck).length, '')),
+    ...tasks.flatMap(t => [el('h2', {}, t), ...data.features.filter(f => f.task === t).sort((a, b) => rank(a) - rank(b)).map(row)])))
+}
+
+function render() {
+  let memo = data.features.flatMap(f => f.memos).find(m => m.path === selected)
+  if (selected && !memo) selected = ''
+  renderNav()
+  document.title = (data.human.length ? `(${data.human.length}) ` : '') + '判断待ち'
+  if (!memo) { shown = ''; return renderAll() }
+  // 読んでいる途中でタブや位置が戻らないよう、メモが変わったときだけ読み直す
+  const src = url(memo.path) + '?' + memo.time
+  if (shown !== src) $('main').replaceChildren(el('iframe', { src, title: memo.title }))
+  shown = src
+}
+
+function WS(d) {
+  const key = JSON.stringify(d) + Math.floor(now() / 60)
+  if (key === last) return
+  last = key
+  data = read(d)
+  if (selected === undefined) selected = data.human.length ? data.human[0].path : ''
+  render()
+}
+function load() {
+  const s = el('script', { src: '_shared/data.js?' + Date.now() })
+  s.onload = s.onerror = () => s.remove()
+  document.head.append(s)
+}
+load()
+setInterval(load, 5000)
+</script>
