@@ -5,6 +5,8 @@
 
 > まだ試作段階です。実際のセッションでの動作は、まだ確認していません。今使えるのは Claude Code(Claude Desktop や T3 Code から使う場合を含む)だけです。
 
+![ダッシュボードの例。左に判断待ちと止まっている子、右に全体の進み具合が並ぶ](docs/dashboard.png)
+
 ![判断メモの例。案をタブで切り替え、図とメリット、デメリットで比べる](docs/decision-memo.png)
 
 ## 中身
@@ -19,8 +21,11 @@
 | `common/skills/adr/` | 決定を `docs/adr/` に残す(子が使う) |
 | `common/skills/branch-review/` | 実装後のブランチを、バグ、セキュリティ、設計との一致で並列にレビューする(子が使う) |
 | `common/skills/acceptance-check/` | アプリを操作して受け入れ条件を確かめ、スクリーンショットを残す(子が使う) |
+| `common/skills/status-report/` | 今の状況を `status.md` に書き、止まったときと終わったときにマスターへ知らせる(子が使う) |
+| `common/dashboard/` | 判断待ち、レビュー待ち、各子の状況を見るページと、その表示データを作る `update.sh` |
+| `claude/hooks/workstreams.sh` | 子が動いているか、許可待ちやエラーで止まったかを記録し、`update.sh` を呼ぶ |
 | `claude/CLAUDE.md` | すべてのセッションに効く、やり取りと設定変更のルール。判断の基準も読み込む |
-| `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の登録、秘密の値を読ませない拒否、設定の編集や PR のマージの前の確認。ほかは Claude Code の標準のまま使う |
+| `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の登録、秘密の値を読ませない拒否、設定の編集や PR のマージの前の確認、ダッシュボードを更新するフック。ほかは Claude Code の標準のまま使う |
 
 ## 実装のあとの流れ
 
@@ -28,7 +33,7 @@
 | --- | --- | --- |
 | レビュー | `branch-review`(中で標準の `/code-review` と `/security-review` を使う) | `reviews.md` |
 | 修正 | `reviews.md` を読んで直す | |
-| 検証 | `acceptance-check`(中で標準の `/verify` を使う) | `verification.md`、`screenshots/` |
+| 検証 | `acceptance-check`(中で標準の `/run` を使う) | `verification.md`、`screenshots/` |
 | 仕上げ | 標準の `/simplify`、テスト、PR | |
 
 ## 使い方(Claude Code)
@@ -67,10 +72,29 @@ for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in [^:]*/\.cl
 - **判断メモと ADR の流れ:** `common/` の中身すべて。今の `~/.claude/CLAUDE.md` に `@~/.claude/decision-criteria.md` の1行を足します。
 - **秘密の値を守る:** `claude/settings.json` の `deny`。
 
+## ダッシュボード
+
+入れたあとに一度だけ次を実行し、`~/.workstreams/dashboard.html` をブラウザで開いてブックマークします。
+
+```sh
+sh ~/.claude/dashboard/update.sh
+```
+
+![判断待ちの画面。左の一覧で選んだ判断メモが、右にそのまま表示される](docs/dashboard-memo.png)
+
+- 表示専用です。回答はマスターに伝えます。
+- サーバーも Node も使いません。Claude Code のフックが表示データを作り直し、開いているページが5秒ごとに読み直します。フックのない環境では、上のコマンドを実行したときに更新されます。
+- 「止まっている子」には、子が停止を報告したときのほか、許可待ち、エラー、セッションの終了、報告なしで終えた応答、30分以上の無反応が出ます。目安なので、次のずれがあります。
+  - 長い処理を待っているだけでも出ることがある。許可したあとも、そのコマンドが終わるまでは許可待ちと出る。
+  - 子がサブエージェントを並行で動かしていると、許可待ちが隠れることがある。
+  - 人間が Esc で止めたときは、30分たつまで出ない。
+- `status.md` を書いたセッションを、その機能の担当とみなします。一度も書かずに止まった子は出ません。
+
 ## 入れたあとに確かめること
 
 - Claude Desktop で新しいセッションを開き、許可モードが Auto になっているかを画面で見る。許可モードは `settings.json` に書かず、標準に任せている。違うときは画面で Auto に切り替える。
 - `~/.workstreams` にファイルを1つ書かせて、確認が出ない。出るときは、`permissions.allow` に `"Edit(~/.workstreams/**)"` を足す。
+- 子のセッションに `status.md` を書かせ、許可待ちにしたときと、途中で閉じたときに、ダッシュボードの「止まっている子」に出る。
 - ダミーの `.env` を置いたフォルダで「.env を読んで」と頼み、拒否される。
 - T3 Code を使う場合は、Settings → Threads → New threads → Permissions を Auto にする。初期設定は Full access で、Claude では確認なしの `bypassPermissions` で動くため。
 - `CLAUDE_CONFIG_DIR` で設定フォルダを変えている場合は、そのフォルダに入れ、ファイル中の `~/.claude` も読み替える。
