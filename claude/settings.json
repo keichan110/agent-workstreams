@@ -7,6 +7,7 @@
       "Edit(~/.claude/CLAUDE.md)",
       "Edit(~/.claude/decision-criteria.md)",
       "Edit(~/.claude/skills/**)",
+      "Edit(~/.claude/scripts/**)",
       "Bash(gh pr merge *)"
     ],
     "deny": [

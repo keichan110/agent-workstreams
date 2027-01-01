@@ -60,7 +60,7 @@ done
 更新するときは、`git pull` のあとに違いを見て、必要なファイルだけコピーします。
 
 ```sh
-for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in '; done
+for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in [^:]*/\.claude'; done
 ```
 
 ### 必要なものだけコピーする
