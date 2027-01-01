@@ -29,5 +29,13 @@
       "Read(~/.git-credentials)",
       "Bash(sudo *)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "sh ~/.claude/scripts/worktree-env.sh --hook" }] }
+    ],
+    "CwdChanged": [
+      { "hooks": [{ "type": "command", "command": "sh ~/.claude/scripts/worktree-env.sh --hook" }] }
+    ]
   }
 }
