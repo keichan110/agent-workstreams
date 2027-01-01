@@ -18,7 +18,7 @@
 | `common/skills/decision-review/` | 判断メモをレビューに回し、結果を記録する(マスターが使う) |
 | `common/skills/adr/` | 決定を `docs/adr/` に残す(子が使う) |
 | `claude/CLAUDE.md` | すべてのセッションに効く、やり取りと設定変更のルール。判断の基準も読み込む |
-| `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の読み書きの許可、設定やスキルを編集する前の確認。ほかは Claude Code の標準のまま使う |
+| `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の登録、秘密の値を読ませない拒否、設定の編集や PR のマージの前の確認。ほかは Claude Code の標準のまま使う |
 
 ## 使い方(Claude Code)
 
@@ -54,12 +54,13 @@ for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in '; done
 ### 必要なものだけコピーする
 
 - **判断メモと ADR の流れ:** `common/` の中身すべて。今の `~/.claude/CLAUDE.md` に `@~/.claude/decision-criteria.md` の1行を足します。
-- **共有フォルダの確認を減らす:** `claude/settings.json` の `additionalDirectories` と `allow`。
+- **秘密の値を守る:** `claude/settings.json` の `deny`。
 
 ## 入れたあとに確かめること
 
 - Claude Desktop で新しいセッションを開き、許可モードが Auto になっているかを画面で見る。許可モードは `settings.json` に書かず、標準に任せている。違うときは画面で Auto に切り替える。
-- `~/.workstreams` にファイルを1つ書かせて、確認が出ない。出るときは、`additionalDirectories` の `~` を絶対パスに変えて試します。
+- `~/.workstreams` にファイルを1つ書かせて、確認が出ない。出るときは、`permissions.allow` に `"Edit(~/.workstreams/**)"` を足す。
+- ダミーの `.env` を置いたフォルダで「.env を読んで」と頼み、拒否される。
 - T3 Code を使う場合は、Settings → Threads → New threads → Permissions を Auto にする。初期設定は Full access で、Claude では確認なしの `bypassPermissions` で動くため。
 - `CLAUDE_CONFIG_DIR` で設定フォルダを変えている場合は、そのフォルダに入れ、ファイル中の `~/.claude` も読み替える。
 
