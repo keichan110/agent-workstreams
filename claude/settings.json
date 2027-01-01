@@ -35,9 +35,10 @@
   "hooks": {
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "async": true }] }],
     "PostToolUse": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "async": true }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "async": true }] }],
     "Notification": [{ "matcher": "permission_prompt", "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "async": true }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "async": true }] }],
     "StopFailure": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "async": true }] }],
-    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh" }] }]
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "sh ~/.claude/hooks/workstreams.sh", "timeout": 30 }] }]
   }
 }

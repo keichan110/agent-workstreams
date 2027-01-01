@@ -15,6 +15,8 @@ case $(field hook_event_name) in
   SessionEnd) signal=終了 ;;
   *) signal=動作中 ;;
 esac
+# バックグラウンドの処理を待つ間は、応答が終わっても止まっていない
+[ "$signal" = 応答終了 ] && printf '%s' "$input" | grep -q '"background_tasks": *\[ *{' && signal=動作中
 now=$(date +%s)
 changed=
 

@@ -67,9 +67,10 @@ function stuck(f) {
   if (f.signal === 'エラー') return 'エラーで止まりました'
   if (f.signal === '終了') return 'セッションが終わっています'
   if (f.state === '停止') return '子が停止を報告しました'
-  if (f.state === '判断待ち') return f.open.length ? '' : '決定済みですが、再開していません'
+  if (f.state === '判断待ち' && f.open.length) return ''
+  if (f.state === '判断待ち' && f.signal !== '動作中') return '決定済みですが、再開していません'
   if (f.signal === '応答終了') return '報告なしで手が止まっています'
-  return now() - Math.max(f.time, f.signalTime) > QUIET ? '30分以上、動きがありません' : ''
+  return now() - f.at > QUIET ? '30分以上、動きがありません' : ''
 }
 
 function read(d) {
@@ -78,6 +79,7 @@ function read(d) {
     const g = { ...f, task, name, label: f.title || name }
     g.memos = f.memos.map(m => ({ ...m, f: g, path: f.dir + '/decisions/' + m.file, no: m.file.split('-')[0] }))
     g.open = g.memos.filter(m => m.status !== '決定')
+    g.at = Math.max(f.time, f.signalTime, ...f.memos.map(m => m.time))
     g.stuck = stuck(g)
     return g
   })
@@ -117,7 +119,7 @@ function row(f) {
   return el('div', { id: f.dir, className: 'row ' + (f.stuck ? 'stuck' : human ? 'human' : done && f.phase === 'PR' ? 'done' : '') },
     el('div', {}, el('b', {}, f.label), el('small', {}, f.name)),
     el('ol', { className: 'steps' }, ...PHASES.map((p, i) => el('li', { className: i < at || (done && i === at) ? 'past' : i === at ? 'now' : '' }, p))),
-    el('div', { className: 'state' }, el('b', {}, f.stuck ? '止まっています' : done ? f.phase + 'まで完了' : f.state || '状況なし'), el('small', {}, ago(Math.max(f.time, f.signalTime)))),
+    el('div', { className: 'state' }, el('b', {}, f.stuck ? '止まっています' : done ? f.phase + 'まで完了' : f.state || '状況なし'), el('small', {}, ago(f.at))),
     f.stuck ? el('p', { style: 'color:var(--bad)' }, f.stuck) : null,
     f.body ? el('p', {}, f.body) : null,
     f.memos.length || f.shots.length ? el('div', { className: 'more' },

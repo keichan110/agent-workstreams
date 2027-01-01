@@ -9,7 +9,11 @@ mkdir -p "$root/_shared" && cd "$root" || exit 1
 cmp -s "$here/dashboard.html" dashboard.html || cp "$here/dashboard.html" dashboard.html
 
 tmp="_shared/data.js.$$"
-trap 'rm -f "$tmp"' EXIT
+trap 'rm -f "$tmp" "$tmp.at"' EXIT
+
+# 作っている間に元のファイルが変わったら作り直す(同時に動いた古い結果を残さないため)
+while
+: > "$tmp.at"
 
 # 1行目の印で種類を分けて流し、最後の awk がまとめる
 for dir in */*/; do
@@ -68,3 +72,5 @@ kind == "H" {
 kind == "P" { shots = shots (shots == "" ? "" : ",") q(s) }
 END { endfeature(); print "\n]})" }
 ' > "$tmp" && mv -f "$tmp" _shared/data.js
+[ -n "$(find . -path ./_shared -prune -o -type f -newer "$tmp.at" -print)" ]
+do :; done
