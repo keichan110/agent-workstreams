@@ -7,7 +7,6 @@
       "Edit(~/.claude/CLAUDE.md)",
       "Edit(~/.claude/decision-criteria.md)",
       "Edit(~/.claude/skills/**)",
-      "Edit(~/.claude/scripts/**)",
       "Bash(gh pr merge *)"
     ],
     "deny": [
@@ -29,14 +28,6 @@
       "Read(~/.netrc)",
       "Read(~/.git-credentials)",
       "Bash(sudo *)"
-    ]
-  },
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "sh ~/.claude/scripts/worktree-env.sh --hook" }] }
-    ],
-    "CwdChanged": [
-      { "hooks": [{ "type": "command", "command": "sh ~/.claude/scripts/worktree-env.sh --hook" }] }
     ]
   }
 }

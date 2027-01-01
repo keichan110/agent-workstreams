@@ -20,7 +20,7 @@ description: 実装が終わったブランチを、バグ、セキュリティ�
 
 - 変更: <worktree> で `git diff origin/HEAD...HEAD`
 - 設計書と受け入れ条件: <パス>
-- ADR のフォルダ: <worktree の docs/adr>
+- ADR のフォルダ: <パス>
 - 決定済みの判断メモ: <~/.workstreams/<取り組み名>/<機能名>/decisions/>
 
 確認すること:
