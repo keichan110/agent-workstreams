@@ -109,6 +109,7 @@ sh ~/.claude/dashboard/update.sh
 - 子のセッションに `status.md` を書かせ、許可待ちにしたときと、途中で閉じたときに、ダッシュボードの「止まっている子」に出る。
 - 子の完了の連絡だけでマスターが動いたときに、次の子を自分で起動できるか。Claude Desktop では拒否されるという[報告](https://github.com/anthropics/claude-code/issues/105099)がある。拒否されたら、マスターが始めてよいかを聞いてくるので、アプリの画面で一言返す。
 - 2つ目のフェーズからの子が、最初の子の worktree で作業している(`git worktree list` が機能ごとに1つだけ増える)。
+- 画面が変わる機能で、検証で撮った画像が PR に載っている。載せられないときは、マスターが画像の場所を伝えてくる。
 - ダミーの `.env` を置いたフォルダで「.env を読んで」と頼み、拒否される。
 - T3 Code を使う場合は、Settings → Threads → New threads → Permissions を Auto にする。初期設定は Full access で、Claude では確認なしの `bypassPermissions` で動くため。
 - `CLAUDE_CONFIG_DIR` で設定フォルダを変えている場合は、そのフォルダに入れ、ファイル中の `~/.claude` も読み替える。
