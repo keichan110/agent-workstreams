@@ -20,7 +20,7 @@
 | `common/skills/decision-review/` | 判断メモをレビューに回し、結果を記録する(マスターが使う) |
 | `common/skills/adr/` | 決定を `docs/adr/` に残す(子が使う) |
 | `common/skills/branch-review/` | 実装後のブランチを、バグ、セキュリティ、設計との一致で並列にレビューする(子が使う) |
-| `common/skills/acceptance-check/` | アプリを操作して受け入れ条件を確かめ、スクリーンショットを残す(子が使う) |
+| `common/skills/verify-acceptance/` | アプリを動かして受け入れ条件を1つずつ確かめ、証拠を残す(子が使う)。標準の `/verify` は、変更をその場で軽く確かめたいときに人間が打つ |
 | `common/skills/status-report/` | 今の状況を `status.md` に書き、止まったときと終わったときにマスターへ知らせる(子が使う) |
 | `common/dashboard/` | 判断待ち、レビュー待ち、各子の状況を見るページと、その表示データを作る `update.sh` |
 | `claude/hooks/workstreams.sh` | 子が動いているか、許可待ちやエラーで止まったかを記録し、`update.sh` を呼ぶ |
@@ -33,7 +33,7 @@
 | --- | --- | --- |
 | レビュー | `branch-review`(中で標準の `/code-review` と `/security-review` を使う) | `reviews.md` |
 | 修正 | `reviews.md` を読んで直す | |
-| 検証 | `acceptance-check`(中で標準の `/run` を使う) | `verification.md`、`screenshots/` |
+| 検証 | `verify-acceptance`(中で標準の `/run` を使う) | `verification.md`、`screenshots/` |
 | 仕上げ | 標準の `/simplify`、テスト、PR | |
 
 ## 使い方(Claude Code)
