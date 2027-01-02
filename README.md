@@ -32,7 +32,7 @@
 | フェーズ | 使うもの | 残るもの(機能のフォルダ) |
 | --- | --- | --- |
 | レビュー | `branch-review`(中で標準の `/code-review` と `/security-review` を使う) | `reviews.md` |
-| 修正 | `reviews.md` を読んで直す | |
+| 修正 | `reviews.md` の「直す」と検証の NG を、人間に聞かずに直す。判断が要るものは判断メモにする | |
 | 検証 | `verify-acceptance`(中で標準の `/run` を使う) | `verification.md`、`screenshots/` |
 | 仕上げ | 標準の `/simplify`、テスト、PR | |
 
