@@ -16,6 +16,7 @@
 | ファイル | 役割 |
 | --- | --- |
 | `common/decision-criteria.md` | どの判断を人間に回すかの基準 |
+| `common/skills/workstream-lead/` | 要件の聞き取りから PR まで、次にどの子へ何を頼むかを決めて進める(マスターが使う) |
 | `common/skills/decision-memo/` | 判断メモを HTML で書く(子が使う) |
 | `common/skills/decision-review/` | 判断メモをレビューに回し、結果を記録する(マスターが使う) |
 | `common/skills/adr/` | 決定を `docs/adr/` に残す(子が使う) |
@@ -27,14 +28,25 @@
 | `claude/CLAUDE.md` | すべてのセッションに効く、やり取りと設定変更のルール。判断の基準も読み込む |
 | `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の登録、秘密の値を読ませない拒否、設定の編集や PR のマージの前の確認、ダッシュボードを更新するフック。ほかは Claude Code の標準のまま使う |
 
-## 実装のあとの流れ
+## 開発の流れ
 
-| フェーズ | 使うもの | 残るもの(機能のフォルダ) |
-| --- | --- | --- |
-| レビュー | `branch-review`(中で標準の `/code-review` と `/security-review` を使う) | `reviews.md` |
-| 修正 | `reviews.md` の「直す」と検証の NG を、人間に聞かずに直す。判断が要るものは判断メモにする | |
-| 検証 | `acceptance-check`(中で標準の `/run` を使う) | `verification.md`、`screenshots/` |
-| 仕上げ | 標準の `/simplify`、テスト、PR | |
+人間はマスターとだけやり取りします。新しいセッションで `/workstream-lead <作りたいもの>` と打つと、そのセッションがマスターになります。
+
+```mermaid
+flowchart LR
+  A["要件の聞き取り<br>人間が仕様と受け入れ条件を承認"] --> B["設計"] --> C["実装"] --> D["レビュー<br>branch-review"]
+  D -->|指摘なし| E["検証<br>acceptance-check"]
+  D -->|指摘あり| F["修正"]
+  E -->|NG あり| F
+  F -->|見つけた方へ戻る| D
+  F --> E
+  E -->|すべて OK| G["PR<br>/simplify、テスト"]
+  G --> H["人間がマージ"]
+```
+
+- フェーズごとに子のセッションを分け、1つの機能では同じ worktree を使い回します。修正と PR は実装した子が受け持ちます。
+- レビューと検証の指摘は、人間に聞かずに直します。人間に回るのは、仕様の承認、基準に当たる判断、確かめられなかった条件、子がファイルから答えを出せずに止まったこと、2回直しても残る問題、PR のマージです。
+- 状態はすべて `~/.workstreams/<取り組み名>/` のファイルに残ります。マスターを新しくしても、`/workstream-lead <取り組み名> を引き継いで` で続けられます。
 
 ## 使い方(Claude Code)
 
@@ -95,6 +107,9 @@ sh ~/.claude/dashboard/update.sh
 - Claude Desktop で新しいセッションを開き、許可モードが Auto になっているかを画面で見る。許可モードは `settings.json` に書かず、標準に任せている。違うときは画面で Auto に切り替える。
 - `~/.workstreams` にファイルを1つ書かせて、確認が出ない。出るときは、`permissions.allow` に `"Edit(~/.workstreams/**)"` を足す。
 - 子のセッションに `status.md` を書かせ、許可待ちにしたときと、途中で閉じたときに、ダッシュボードの「止まっている子」に出る。
+- 子の完了の連絡だけでマスターが動いたときに、次の子を自分で起動できるか。Claude Desktop では拒否されるという[報告](https://github.com/anthropics/claude-code/issues/105099)がある。拒否されたら、マスターが始めてよいかを聞いてくるので、アプリの画面で一言返す。
+- 2つ目のフェーズからの子が、最初の子の worktree で作業している(`git worktree list` が機能ごとに1つだけ増える)。
+- 画面が変わる機能で、検証で撮った画像が PR に載っている。載せられないときは、マスターが画像の場所を伝えてくる。
 - ダミーの `.env` を置いたフォルダで「.env を読んで」と頼み、拒否される。
 - T3 Code を使う場合は、Settings → Threads → New threads → Permissions を Auto にする。初期設定は Full access で、Claude では確認なしの `bypassPermissions` で動くため。
 - `CLAUDE_CONFIG_DIR` で設定フォルダを変えている場合は、そのフォルダに入れ、ファイル中の `~/.claude` も読み替える。
