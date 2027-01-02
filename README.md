@@ -19,11 +19,22 @@
 | `common/skills/decision-memo/` | 判断メモを HTML で書く(子が使う) |
 | `common/skills/decision-review/` | 判断メモをレビューに回し、結果を記録する(マスターが使う) |
 | `common/skills/adr/` | 決定を `docs/adr/` に残す(子が使う) |
+| `common/skills/branch-review/` | 実装後のブランチを、バグ、セキュリティ、設計との一致で並列にレビューする(子が使う) |
+| `common/skills/acceptance-check/` | 標準の `/run` でアプリを動かし、受け入れ条件を1つずつ判定して証拠を残す(子が使う)。念入りに確かめたいときは、人間が標準の `/verify` を打つ |
 | `common/skills/status-report/` | 今の状況を `status.md` に書き、止まったときと終わったときにマスターへ知らせる(子が使う) |
 | `common/dashboard/` | 判断待ち、レビュー待ち、各子の状況を見るページと、その表示データを作る `update.sh` |
 | `claude/hooks/workstreams.sh` | 子が動いているか、許可待ちやエラーで止まったかを記録し、`update.sh` を呼ぶ |
 | `claude/CLAUDE.md` | すべてのセッションに効く、やり取りと設定変更のルール。判断の基準も読み込む |
 | `claude/settings.json` | 日本語での応答、共有フォルダ `~/.workstreams` の登録、秘密の値を読ませない拒否、設定の編集や PR のマージの前の確認、ダッシュボードを更新するフック。ほかは Claude Code の標準のまま使う |
+
+## 実装のあとの流れ
+
+| フェーズ | 使うもの | 残るもの(機能のフォルダ) |
+| --- | --- | --- |
+| レビュー | `branch-review`(中で標準の `/code-review` と `/security-review` を使う) | `reviews.md` |
+| 修正 | `reviews.md` の「直す」と検証の NG を、人間に聞かずに直す。判断が要るものは判断メモにする | |
+| 検証 | `acceptance-check`(中で標準の `/run` を使う) | `verification.md`、`screenshots/` |
+| 仕上げ | 標準の `/simplify`、テスト、PR | |
 
 ## 使い方(Claude Code)
 
@@ -53,7 +64,7 @@ done
 更新するときは、`git pull` のあとに違いを見て、必要なファイルだけコピーします。
 
 ```sh
-for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in '; done
+for d in common claude; do diff -r "$d" ~/.claude | grep -v '^Only in [^:]*/\.claude'; done
 ```
 
 ### 必要なものだけコピーする
